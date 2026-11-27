@@ -1,13 +1,16 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
-import { renderCard, renderChips } from "../lib/tools";
+import { renderCard, renderChips, isPersonal, PERSONAL_CATEGORY } from "../lib/tools";
 import { getBuildTools } from "../lib/build-data";
 
 // Links are fetched from Firestore at BUILD time so the HTML Google indexes
 // matches the live site (falls back to the built-in list). The browser then
 // keeps the list live via the Firestore SDK.
 const { tools } = await getBuildTools();
-const initial = tools.filter((t) => t.visible);
+const visible = tools.filter((t) => t.visible);
+// Personal links stay out of the main list; they sit in a collapsed section at the bottom.
+const initial = visible.filter((t) => !isPersonal(t));
+const personal = visible.filter(isPersonal);
 const site = (Astro.site?.href ?? "https://file-pro.netlify.app/").replace(/\/$/, "");
 
 // Structured data: tells search engines this page is a list of web apps.
@@ -32,7 +35,7 @@ const itemList = JSON.stringify({
   })),
 });
 // Initial data for the browser script, so it starts from exactly what's in the HTML.
-const initialJson = JSON.stringify(initial).replace(/</g, "\\u003c");
+const initialJson = JSON.stringify(visible).replace(/</g, "\\u003c");
 ---
 
 <MainLayout
@@ -89,6 +92,16 @@ const initialJson = JSON.stringify(initial).replace(/</g, "\\u003c");
       <p class="font-semibold">No tools match your search.</p>
       <p class="text-sm mt-1" style="color:var(--muted)">Try a different keyword or pick “All”.</p>
     </div>
+
+    <!-- Personal links: closed until the arrow is clicked -->
+    <details id="tool-personal" class="personal-box" hidden={personal.length === 0}>
+      <summary>
+        <span>{PERSONAL_CATEGORY}</span>
+        <span id="tool-personal-count" class="personal-count">{personal.length}</span>
+        <i class="fa-solid fa-chevron-down personal-arrow" aria-hidden="true"></i>
+      </summary>
+      <div id="tool-personal-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" set:html={personal.map(renderCard).join("")} />
+    </details>
   </section>
   <script type="application/json" id="tool-data" set:html={initialJson} />
   <script type="application/ld+json" set:html={itemList} />

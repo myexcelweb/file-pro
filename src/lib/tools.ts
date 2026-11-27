@@ -27,7 +27,19 @@ export const CATEGORIES = [
   "Excel & Data",
   "PDF & Documents",
   "Utilities",
+  "Personal Website",
 ];
+
+/**
+ * Links in this category are personal: they are kept out of the main list,
+ * the category filters, search and "recently opened", and are shown only in
+ * the collapsed "Personal Website" section at the bottom of the home page.
+ */
+export const PERSONAL_CATEGORY = "Personal Website";
+
+export function isPersonal(t: Tool): boolean {
+  return t.category.trim().toLowerCase() === PERSONAL_CATEGORY.toLowerCase();
+}
 
 /** Normalise any partial/untrusted object into a safe Tool. */
 export function normalizeTool(raw: any, id = ""): Tool {
@@ -154,6 +166,8 @@ const raw: Omit<Tool, "id" | "visible" | "order">[] = [
     description: "Convert Disposed List PDFs into Excel.", features: ["Convert Disposed List PDF to Excel", "Specific PDF format support only", "Fast, simple & browser-based"] },
   { name: "Return Report Analyzer", url: "https://return-report.netlify.app/", icon: "fa-clipboard-list", color: "#10b981", category: "Court & Reports", badge: "Selected formats only", buttonLabel: "Launch Return Report", featured: false,
     description: "Return Report PDF to Excel with category analysis.", features: ["Return Report PDF to Excel", "PDF report & case category analysis", "Category-wise reports", "Browser-based with Excel export"] },
+  { name: "CIS Dashboard", url: "https://cis-dashboard-web.netlify.app/", icon: "fa-scale-balanced", color: "#1f4e79", category: "Personal Website", badge: "Selected formats only", buttonLabel: "Launch CIS Dashboard", featured: false,
+    description: "Court-wise pending case summaries from CIS Excel files.", features: ["Court-wise civil & criminal pending cases", "Age-wise court-wise summary", "Execution cases court-wise & age-wise", "Export to Excel and PDF", "Works in the browser - data stays private"] },
 ];
 
 export const DEFAULT_TOOLS: Tool[] = raw.map((t, i) =>

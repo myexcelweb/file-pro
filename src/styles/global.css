@@ -127,3 +127,20 @@
   .tool-link:hover { background: color-mix(in srgb, var(--c) 65%, black); color: #fff !important; }
   .tool-link:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
+
+/* Collapsed "Personal Website" section at the bottom of the tool list */
+.personal-box { margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.personal-box[hidden] { display: none; }
+.personal-box > summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
+  width: fit-content; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  font-size: .9rem; font-weight: 600; user-select: none;
+}
+.personal-box > summary::-webkit-details-marker { display: none; }
+.personal-box > summary:hover { color: var(--text); }
+.personal-box > summary:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.personal-count { font-size: .72rem; padding: 0 6px; border-radius: 999px; background: var(--muted-bg); }
+.personal-arrow { font-size: .75rem; transition: transform .2s ease; }
+.personal-box[open] .personal-arrow { transform: rotate(180deg); }
+.personal-box > div { margin-top: 1.25rem; }

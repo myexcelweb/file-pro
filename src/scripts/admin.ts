@@ -89,10 +89,12 @@ const CSS = `
 @media (max-width:560px){.fpa-grid{grid-template-columns:1fr}}
 .fpa-field{display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted)}
 .fpa-field.full{grid-column:1/-1}
-.fpa-field input,.fpa-field textarea{font:inherit;font-size:.92rem;font-weight:400;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;outline:none}
-.fpa-field input:focus,.fpa-field textarea:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+.fpa-field input,.fpa-field textarea,.fpa-field select{font:inherit;font-size:.92rem;font-weight:400;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;outline:none}
+.fpa-field input:focus,.fpa-field textarea:focus,.fpa-field select:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.2)}
 .fpa-field input:invalid:not(:placeholder-shown){border-color:#f87171}
 .fpa-field input[type=color]{padding:3px;height:42px;cursor:pointer}
+.fpa-field select{cursor:pointer}
+.fpa-field input[hidden]{display:none}
 .fpa-checks{display:flex;gap:22px;font-size:.92rem;flex-wrap:wrap}
 .fpa-checks label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .fpa-checks input{width:16px;height:16px;accent-color:#4f46e5}
@@ -414,6 +416,8 @@ function renderList() {
 function renderEditorView() {
   const t = editingId ? tools.find((x) => x.id === editingId) ?? blank() : blank();
   const isNew = !editingId;
+  // Every category: the standard ones, any already used by a link, and this link's own.
+  const cats = Array.from(new Set([...CATEGORIES, ...tools.map((x) => x.category), t.category]));
   ref("view").innerHTML = `
     <div class="fpa-bar">
       <button class="fpa-btn" data-act="back"><i class="fa-solid fa-arrow-left"></i> Back to list</button>
@@ -437,7 +441,10 @@ function renderEditorView() {
           <div class="fpa-card">
             <h4>Display</h4>
             <div class="fpa-grid">
-              <label class="fpa-field">Category<input name="category" list="fpa-cats" maxlength="40" value="${esc(t.category)}"></label>
+              <label class="fpa-field">Category
+                <select name="categorySelect">${cats.map((c) => `<option value="${esc(c)}"${c === t.category ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="${NEW_CATEGORY}">+ New category…</option></select>
+                <input name="categoryNew" maxlength="40" placeholder="Type the new category name" hidden>
+              </label>
               <label class="fpa-field">Badge (optional)<input name="badge" maxlength="40" value="${esc(t.badge)}" placeholder="e.g. Selected formats only"></label>
               <label class="fpa-field">Button text<input name="buttonLabel" maxlength="40" value="${esc(t.buttonLabel)}" placeholder="Defaults to “Open &lt;name&gt;”"></label>
               <label class="fpa-field">Accent colour<input name="color" type="color" value="${t.color}"></label>
@@ -453,7 +460,6 @@ function renderEditorView() {
               <label><input type="checkbox" name="featured" ${t.featured ? "checked" : ""}> Featured (star + highlighted)</label>
             </div>
           </div>
-          <datalist id="fpa-cats">${Array.from(new Set([...CATEGORIES, ...tools.map((x) => x.category)])).map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
         </div>
         <aside class="fpa-preview">
           <div class="fpa-card">
@@ -485,6 +491,9 @@ function backToList() {
 }
 
 // ---------- editor helpers -------------------------------------------------------
+/** Value of the "+ New category…" entry in the category dropdown. */
+const NEW_CATEGORY = "__new__";
+
 function readForm(): Tool {
   const f = new FormData(ref<HTMLFormElement>("form"));
   const existing = tools.find((t) => t.id === editingId);
@@ -493,7 +502,7 @@ function readForm(): Tool {
     url: f.get("url"),
     description: f.get("description"),
     features: String(f.get("features") || "").split("\n"),
-    category: f.get("category"),
+    category: f.get("categorySelect") === NEW_CATEGORY ? f.get("categoryNew") : f.get("categorySelect"),
     badge: f.get("badge"),
     buttonLabel: f.get("buttonLabel"),
     color: f.get("color"),
@@ -516,6 +525,8 @@ async function save() {
   const form = ref<HTMLFormElement>("form");
   const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim();
   if (!name) { toast("Name is required", true); (form.elements.namedItem("name") as HTMLInputElement).focus(); return; }
+  const catNew = form.elements.namedItem("categoryNew") as HTMLInputElement;
+  if (!catNew.hidden && !catNew.value.trim()) { toast("Type the new category name, or pick one from the list", true); catNew.focus(); return; }
   const t = readForm();
   if (t.url === "#") { toast("Enter a valid URL starting with https://", true); (form.elements.namedItem("url") as HTMLInputElement).focus(); return; }
 
@@ -544,7 +555,16 @@ function onInput(e: Event) {
     f.setSelectionRange(f.value.length, f.value.length);
     return;
   }
-  if (view === "editor" && el.closest("form")) { dirty = true; updatePreview(); }
+  if (view === "editor" && el.closest("form")) {
+    // "+ New category…" reveals a box to type the name into.
+    if ((el as HTMLSelectElement).name === "categorySelect") {
+      const box = ref<HTMLFormElement>("form").elements.namedItem("categoryNew") as HTMLInputElement;
+      box.hidden = (el as HTMLSelectElement).value !== NEW_CATEGORY;
+      if (!box.hidden) box.focus();
+    }
+    dirty = true;
+    updatePreview();
+  }
 }
 
 function onClick(e: MouseEvent) {

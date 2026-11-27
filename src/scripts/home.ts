@@ -1,4 +1,4 @@
-import { DEFAULT_TOOLS, normalizeTool, renderCard, renderChips as chipsHtml, searchText, sortTools, esc, type Tool } from "../lib/tools";
+import { DEFAULT_TOOLS, normalizeTool, renderCard, renderChips as chipsHtml, searchText, sortTools, isPersonal, esc, type Tool } from "../lib/tools";
 
 const CACHE_KEY = "filepro:tools:v1";
 const RECENT_KEY = "filepro:recent:v1";
@@ -14,6 +14,9 @@ const empty = $<HTMLDivElement>("#tool-empty");
 const count = $<HTMLSpanElement>("#tool-count");
 const recentWrap = $<HTMLDivElement>("#tool-recent");
 const status = $<HTMLSpanElement>("#tool-status");
+const personalBox = $<HTMLDetailsElement>("#tool-personal");
+const personalGrid = $<HTMLDivElement>("#tool-personal-grid");
+const personalCount = $<HTMLSpanElement>("#tool-personal-count");
 
 // The list baked into the HTML at build time (from Firestore, or the built-in list).
 function readEmbedded(): Tool[] {
@@ -23,8 +26,18 @@ function readEmbedded(): Tool[] {
   } catch {}
   return DEFAULT_TOOLS;
 }
-let tools: Tool[] = readEmbedded();
+// `tools` is the main list. Personal links are kept apart: they never appear in
+// the grid, filters, search or "recently opened" — only in the collapsed section.
+let tools: Tool[] = [];
+let personal: Tool[] = [];
+split(readEmbedded());
 let category = "All";
+
+function split(list: Tool[]) {
+  const visible = sortTools(list.filter((t) => t.visible));
+  tools = visible.filter((t) => !isPersonal(t));
+  personal = visible.filter(isPersonal);
+}
 const index = new Map<string, string>(); // id -> search text
 
 // ---------- data ---------------------------------------------------------
@@ -36,7 +49,7 @@ function readCache(): Tool[] | null {
 }
 
 function setTools(list: Tool[]) {
-  tools = sortTools(list.filter((t) => t.visible));
+  split(list);
   render();
 }
 
@@ -50,6 +63,9 @@ function render() {
   index.clear();
   tools.forEach((t) => index.set(t.id, searchText(t)));
   grid.innerHTML = tools.map(renderCard).join("");
+  personalGrid.innerHTML = personal.map(renderCard).join("");
+  personalCount.textContent = String(personal.length);
+  personalBox.hidden = personal.length === 0;
   renderChips();
   renderRecent();
   applyFilter();
